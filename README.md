@@ -27,6 +27,10 @@ I also gave the AI my own working rules: present options with trade-offs, and wa
 approval before building. These are instructions, not guarantees. The AI sometimes recommended
 an option, and I accepted some of its proposals without discussing the reasons.
 
+### My contribution
+Claude Code wrote most of the project code. I made the design decisions listed under "My
+decisions", tested the application, requested changes and can explain how it works.
+
 ### What AI assisted with
 - Writing the database schema, setup script, data loader and queries
 - Writing the application code, page templates and JavaScript
