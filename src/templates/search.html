@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "type_picker.html" import type_picker %}
 {% block content %}
     {% if saved %}<div class="alert alert-success">Case {{ saved }} saved. The report below shows its type and game date.</div>{% endif %}
     {% if deleted %}<div class="alert alert-success">Case {{ deleted }} deleted.</div>{% endif %}
@@ -6,18 +7,8 @@
     <!-- Submitting sends the choices to /search in the web address. -->
     <form action="/search" method="get" class="card card-body shadow-sm mb-4">
       <div class="row g-3 align-items-end">
-        <div class="col-md-4">
-          <label class="form-label" for="type_id">Incident type</label>
-          <select class="form-select" id="type_id" name="type_id">
-            <option value="">Any</option>
-            {% for t in types %}
-            <option value="{{ t.type_id }}" {% if chosen.type_id == t.type_id|string %}selected{% endif %}>
-              {{ t.call_name }}: {{ t.type_name }}
-            </option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="col-md-2">
+        {{ type_picker(types, chosen.type_id, chosen.category, "Any", "Any", "col-md-4", "col-md-5") }}
+        <div class="col-md-3">
           <label class="form-label" for="verdict">Verdict (first review)</label>
           <select class="form-select" id="verdict" name="verdict">
             <option value="">Any</option>
@@ -26,11 +17,11 @@
             {% endfor %}
           </select>
         </div>
-        <div class="col-md-2">
+        <div class="col-md-5">
           <label class="form-label" for="date_from">From</label>
           <input class="form-control" type="date" id="date_from" name="date_from" value="{{ chosen.date_from }}">
         </div>
-        <div class="col-md-2">
+        <div class="col-md-5">
           <label class="form-label" for="date_to">To</label>
           <input class="form-control" type="date" id="date_to" name="date_to" value="{{ chosen.date_to }}">
         </div>

@@ -26,7 +26,7 @@ JOIN review        AS r ON r.review_id =
 """
 
 
-def build_filters(type_id, verdict, date_from, date_to):
+def build_filters(category, type_id, verdict, date_from, date_to):
     """Return the WHERE clause and the values for its %s placeholders.
 
     Only fixed text goes into the SQL. What the user chose is sent separately,
@@ -35,6 +35,9 @@ def build_filters(type_id, verdict, date_from, date_to):
     conditions = ["1 = 1"]  # always true, so WHERE is valid with no filters
     values = []
 
+    if category:
+        conditions.append("t.call_name = %s")
+        values.append(category)
     if type_id:
         conditions.append("c.type_id = %s")
         values.append(int(type_id))
@@ -56,6 +59,7 @@ def build_filters(type_id, verdict, date_from, date_to):
 @app.get("/search")
 def search(
     request: Request,
+    category: str = "",
     type_id: str = "",
     verdict: str = "",
     date_from: str = "",
@@ -79,7 +83,9 @@ def search(
         summary, cases, error = None, [], None
         if request.url.path == "/search":
             try:
-                where, values = build_filters(type_id, verdict, date_from, date_to)
+                where, values = build_filters(
+                    category, type_id, verdict, date_from, date_to
+                )
             except ValueError:
                 error = "One of the filters is not a valid number or date."
             else:
@@ -111,6 +117,7 @@ def search(
             "types": types,
             "verdicts": verdicts,
             "chosen": {
+                "category": category,
                 "type_id": type_id,
                 "verdict": verdict,
                 "date_from": date_from,

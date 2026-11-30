@@ -1,0 +1,53 @@
+{# Two linked drop-downs used by the search page and the add/edit form.
+   Both are built from `types`, the rows read from the incident_type table. #}
+{% macro type_picker(types, type_id, category, category_blank, type_blank,
+                     category_width, type_width, required=false) %}
+  {# If only a type is known (editing a case), find the category it belongs to. #}
+  {% set chosen = namespace(category=category) %}
+  {% for t in types if t.type_id|string == type_id %}
+    {% set chosen.category = t.call_name %}
+  {% endfor %}
+
+  <div class="{{ category_width }}">
+    <label class="form-label" for="category">Category</label>
+    <select class="form-select" id="category" name="category" {% if required %}required{% endif %}>
+      <option value="">{{ category_blank }}</option>
+      {% for name in types|map(attribute="call_name")|unique %}
+      <option value="{{ name }}" {% if chosen.category == name %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="{{ type_width }}">
+    <label class="form-label" for="type_id">Type</label>
+    <select class="form-select" id="type_id" name="type_id" {% if required %}required{% endif %}>
+      <option value="">{{ type_blank }}</option>
+      {% for t in types %}
+      <option value="{{ t.type_id }}" data-category="{{ t.call_name }}"
+        {% if type_id == t.type_id|string %}selected{% endif %}>{{ t.type_name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <script>
+    (() => {
+      const category = document.getElementById("category");
+      const type = document.getElementById("type_id");
+      const blank = type.options[0];                        // "Any" or "Choose a type"
+      const allTypes = Array.from(type.options).slice(1);   // remember the full list
+
+      // Keep only the types in the chosen category.
+      function showTypes() {
+        const matching = allTypes.filter(o => o.dataset.category === category.value);
+        const stillValid = matching.some(o => o.value === type.value);
+        const previous = type.value;
+        type.replaceChildren(blank, ...matching);
+        type.value = stillValid ? previous : "";
+        type.disabled = category.value === "";              // greyed out until chosen
+      }
+
+      category.addEventListener("change", showTypes);
+      window.addEventListener("pageshow", showTypes);       // after the Back button
+      showTypes();
+    })();
+  </script>
+{% endmacro %}

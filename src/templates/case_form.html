@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "type_picker.html" import type_picker %}
 {% block content %}
 <h1 class="h3 mb-3">{{ "Edit case %d"|format(case_id) if case_id else "Add a case" }}</h1>
 
@@ -22,17 +23,8 @@
         {% endfor %}
       </select>
     </div>
-    <div class="col-md-6">
-      <label class="form-label" for="type_id">Incident type</label>
-      <select class="form-select" id="type_id" name="type_id" required>
-        <option value="">Choose a type</option>
-        {% for t in types %}
-        <option value="{{ t.type_id }}" {% if values.type_id == t.type_id|string %}selected{% endif %}>
-          {{ t.call_name }}: {{ t.type_name }}
-        </option>
-        {% endfor %}
-      </select>
-    </div>
+    {{ type_picker(types, values.type_id, "", "Choose a category", "Choose a type",
+                   "col-md-2", "col-md-4", required=true) }}
     <div class="col-md-2">
       <label class="form-label" for="period">Period</label>
       <input class="form-control" id="period" name="period" value="{{ values.period }}" placeholder="Q4" required>
