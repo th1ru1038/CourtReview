@@ -76,6 +76,10 @@
   <div class="d-flex gap-2">
     <button class="btn btn-primary" type="submit">{{ "Save changes" if case_id else "Add case" }}</button>
     <a class="btn btn-outline-secondary" href="/">Cancel</a>
+    {% if case_id %}
+    <!-- Opens the confirmation page; nothing is deleted until you confirm there. -->
+    <a class="btn btn-outline-danger ms-auto" href="/cases/{{ case_id }}/delete">Delete case</a>
+    {% endif %}
   </div>
 </form>
 {% endblock %}
