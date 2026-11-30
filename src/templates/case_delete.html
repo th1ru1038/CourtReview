@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card card-body shadow-sm">
+  <h1 class="h4">Delete case {{ case.case_id }}?</h1>
+  <p class="mb-1 fw-semibold">{{ case.call_name }}: {{ case.type_name }}</p>
+  <p class="text-secondary mb-1">
+    {{ case.game_date.strftime("%b %d, %Y") }} · {{ case.away_team }} @ {{ case.home_team }}
+    · {{ case.period }} {{ case.time_remaining }}
+  </p>
+  <p>{{ case.committing or "Unknown" }} → {{ case.disadvantaged or "Unknown" }}</p>
+  <div class="alert alert-warning">
+    This also deletes its {{ case.review_count }} review(s). It cannot be undone.
+  </div>
+  <!-- Deleting uses POST, so just visiting a link can never delete anything. -->
+  <form method="post" class="d-flex gap-2">
+    <button class="btn btn-danger" type="submit">Delete case</button>
+    <a class="btn btn-outline-secondary" href="/">Cancel</a>
+  </form>
+</div>
+{% endblock %}

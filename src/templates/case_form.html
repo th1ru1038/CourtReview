@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3 mb-3">{{ "Edit case %d"|format(case_id) if case_id else "Add a case" }}</h1>
+
+{% if problems %}
+<div class="alert alert-danger">
+  {% for p in problems %}<div>{{ p }}</div>{% endfor %}
+</div>
+{% endif %}
+
+<form method="post" class="card card-body shadow-sm">
+  <h2 class="h5">Incident</h2>
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <label class="form-label" for="game_id">Game</label>
+      <select class="form-select" id="game_id" name="game_id" required>
+        <option value="">Choose a game</option>
+        {% for g in games %}
+        <option value="{{ g.game_id }}" {% if values.game_id == g.game_id %}selected{% endif %}>
+          {{ g.game_date.strftime("%b %d, %Y") }} · {{ g.away_team }} @ {{ g.home_team }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="type_id">Incident type</label>
+      <select class="form-select" id="type_id" name="type_id" required>
+        <option value="">Choose a type</option>
+        {% for t in types %}
+        <option value="{{ t.type_id }}" {% if values.type_id == t.type_id|string %}selected{% endif %}>
+          {{ t.call_name }}: {{ t.type_name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label" for="period">Period</label>
+      <input class="form-control" id="period" name="period" value="{{ values.period }}" placeholder="Q4" required>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label" for="time_remaining">Time left</label>
+      <input class="form-control" id="time_remaining" name="time_remaining" value="{{ values.time_remaining }}" placeholder="01:23.4" required>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" for="committing">Committing player</label>
+      <input class="form-control" id="committing" name="committing" value="{{ values.committing }}" maxlength="80">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" for="disadvantaged">Disadvantaged player</label>
+      <input class="form-control" id="disadvantaged" name="disadvantaged" value="{{ values.disadvantaged }}" maxlength="80">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label" for="original_call">Original call</label>
+      <select class="form-select" id="original_call" name="original_call">
+        <option value="">Unknown</option>
+        {% for o in original_calls %}
+        <option {% if values.original_call == o %}selected{% endif %}>{{ o }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <h2 class="h5">First review</h2>
+  <div class="row g-3 mb-4">
+    <div class="col-md-8">
+      <label class="form-label" for="reviewer">Reviewer</label>
+      <input class="form-control" id="reviewer" name="reviewer" value="{{ values.reviewer }}" maxlength="80" required>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="verdict">Verdict</label>
+      <select class="form-select" id="verdict" name="verdict" required>
+        <option value="">Choose a verdict</option>
+        {% for v in verdicts %}
+        <option {% if values.verdict == v %}selected{% endif %}>{{ v }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="reason">Reason</label>
+      <textarea class="form-control" id="reason" name="reason" rows="3" maxlength="2000">{{ values.reason }}</textarea>
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary" type="submit">{{ "Save changes" if case_id else "Add case" }}</button>
+    <a class="btn btn-outline-secondary" href="/">Cancel</a>
+  </div>
+</form>
+{% endblock %}

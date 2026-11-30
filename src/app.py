@@ -8,17 +8,21 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.templating import Jinja2Templates
 
+from cases import router as case_router
 from db import connect
 
 app = FastAPI()
+app.include_router(case_router)  # add, edit and delete pages
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
-# Shared by the count and the list, so both always apply the same filters.
+# Shared by the counts and the list, so both always apply the same filters.
+# Each case is joined to its first review only, so it is counted once.
 FROM_CASES = """
 FROM incident_case AS c
 JOIN game          AS g ON g.game_id = c.game_id
 JOIN incident_type AS t ON t.type_id = c.type_id
-JOIN review        AS r ON r.case_id = c.case_id
+JOIN review        AS r ON r.review_id =
+    (SELECT MIN(review_id) FROM review WHERE case_id = c.case_id)
 """
 
 
@@ -28,8 +32,8 @@ def build_filters(type_id, verdict, date_from, date_to):
     Only fixed text goes into the SQL. What the user chose is sent separately,
     so it can never run as SQL.
     """
-    conditions = ["r.reviewer = %s"]
-    values = ["NBA L2M"]
+    conditions = ["1 = 1"]  # always true, so WHERE is valid with no filters
+    values = []
 
     if type_id:
         conditions.append("c.type_id = %s")
@@ -56,6 +60,8 @@ def search(
     verdict: str = "",
     date_from: str = "",
     date_to: str = "",
+    saved: int = 0,
+    deleted: int = 0,
 ):
     db = connect()
     try:
@@ -90,7 +96,7 @@ def search(
                     "SELECT c.case_id, g.game_date, g.away_team, g.home_team,"
                     " t.call_name, t.type_name, c.period, c.time_remaining,"
                     " c.committing, c.disadvantaged, c.original_call,"
-                    f" r.verdict, r.reason {FROM_CASES} {where}"
+                    f" r.reviewer, r.verdict, r.reason {FROM_CASES} {where}"
                     " ORDER BY g.game_date DESC, c.case_id LIMIT 50",
                     values,
                 )
@@ -113,6 +119,8 @@ def search(
             "summary": summary,
             "cases": cases,
             "error": error,
+            "saved": saved,
+            "deleted": deleted,
         },
         status_code=400 if error else 200,
     )
