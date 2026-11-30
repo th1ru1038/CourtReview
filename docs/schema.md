@@ -1,7 +1,8 @@
 # CourtReview schema
 
-Status as of 2026-11-26: the core tables below exist in MySQL and hold the 2024-25
-season of NBA Last Two Minute (L2M) data. Table definitions: [`db/schema.sql`](../db/schema.sql).
+Status as of 2026-11-30: the core tables below exist in MySQL and hold the 2024-25
+season of NBA Last Two Minute (L2M) data. A web app searches the cases and adds, edits and
+deletes them. Table definitions: [`db/schema.sql`](../db/schema.sql).
 
 ## Core tables (built)
 
@@ -25,6 +26,7 @@ game 1 --< incident_case >-- 1 incident_type
 - A verdict is `Correct` or `Incorrect`. Imported reviews have the reviewer `NBA L2M`.
 - Deleting a case deletes its reviews. A game or type in use cannot be deleted.
 - There is no final ruling separate from reviews. This will be reconsidered after trying the app.
+- The app shows and edits only a case's first review; it cannot add a second one yet.
 
 ### Import
 
@@ -44,12 +46,18 @@ rows, 2 exact copies and 4 rows with no type were skipped.
 Requires a running local MySQL server.
 
 ```
-.venv/bin/python -m pip install mysql-connector-python
+.venv/bin/python -m pip install -r requirements.txt
 mkdir -p data
 curl -L -o data/L2M_stats_nba.csv https://atlhawksfanatic.github.io/L2M/1-tidy/L2M/L2M_stats_nba.csv
 .venv/bin/python db/setup_db.py
 .venv/bin/python db/load_l2m.py data/L2M_stats_nba.csv
 mysql -u root courtreview --table < db/search.sql
+```
+
+To run the app, then open http://127.0.0.1:8000:
+
+```
+.venv/bin/python -m uvicorn app:app --app-dir src --reload
 ```
 
 Data source: [atlhawksfanatic/L2M](https://github.com/atlhawksfanatic/L2M) (MIT license),
@@ -66,7 +74,8 @@ on each case. The design confirmed earlier still stands:
 - There is no current-team cache. The order and dates of team changes are not stored,
   and the current team must be updated by hand after a trade.
 
-Also postponed: referees, additional indexes, the application, and cloud deployment.
+Also postponed: referees, additional indexes, case comparison, login, and cloud deployment.
+See the [roadmap](roadmap.md).
 
 ## Open
 
