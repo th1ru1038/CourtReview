@@ -133,6 +133,24 @@ def show_form(request, case_id, values, games, types, problems):
     )
 
 
+# ---------- Go to a case by number ----------
+
+@router.get("/go")
+def go_to_case(case_id: str = ""):
+    # Accept only a positive whole number of at most 9 digits.
+    if not re.fullmatch(r"[1-9][0-9]{0,8}", case_id):
+        return RedirectResponse("/?bad_number=1", status_code=303)
+    db = connect()
+    try:
+        cur = db.cursor()
+        cur.execute("SELECT 1 FROM incident_case WHERE case_id = %s", (int(case_id),))
+        found = cur.fetchone() is not None
+    finally:
+        db.close()
+    address = f"/cases/{case_id}/edit" if found else f"/?missing={case_id}"
+    return RedirectResponse(address, status_code=303)
+
+
 # ---------- Add ----------
 
 @router.get("/new")

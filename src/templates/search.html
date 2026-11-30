@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% from "type_picker.html" import type_picker %}
 {% block content %}
+    {% if missing %}<div class="alert alert-warning">No case {{ missing }}.</div>{% endif %}
+    {% if bad_number %}<div class="alert alert-warning">Enter a case number as a positive whole number.</div>{% endif %}
     {% if saved %}<div class="alert alert-success">Case {{ saved }} saved. The report below shows its type and game date.</div>{% endif %}
     {% if deleted %}<div class="alert alert-success">Case {{ deleted }} deleted.</div>{% endif %}
 

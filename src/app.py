@@ -66,6 +66,8 @@ def search(
     date_to: str = "",
     saved: int = 0,
     deleted: int = 0,
+    missing: int = 0,
+    bad_number: int = 0,
 ):
     db = connect()
     try:
@@ -128,6 +130,8 @@ def search(
             "error": error,
             "saved": saved,
             "deleted": deleted,
+            "missing": missing,
+            "bad_number": bad_number,
         },
         status_code=400 if error else 200,
     )
