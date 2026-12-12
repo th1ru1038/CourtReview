@@ -1,7 +1,8 @@
 """Add, edit and delete officiating cases (Stage 2, requirement 1).
 
 A case is one row in incident_case. Its first review is saved with it.
-Every value from the user is sent through a %s placeholder.
+Every value from the user goes through a %s placeholder in a prepared
+statement: MySQL gets the query first and the values separately.
 """
 import re
 from pathlib import Path
@@ -142,7 +143,7 @@ def go_to_case(case_id: str = ""):
         return RedirectResponse("/?bad_number=1", status_code=303)
     db = connect()
     try:
-        cur = db.cursor()
+        cur = db.cursor(prepared=True)
         cur.execute("SELECT 1 FROM incident_case WHERE case_id = %s", (int(case_id),))
         found = cur.fetchone() is not None
     finally:
@@ -157,7 +158,7 @@ def go_to_case(case_id: str = ""):
 def new_form(request: Request):
     db = connect()
     try:
-        games, types = load_choices(db.cursor(dictionary=True))
+        games, types = load_choices(db.cursor(prepared=True, dictionary=True))
     finally:
         db.close()
     return show_form(request, None, dict.fromkeys(FIELDS, ""), games, types, [])
@@ -167,7 +168,7 @@ def new_form(request: Request):
 def create(request: Request, values: dict = Depends(form_values)):
     db = connect()
     try:
-        cur = db.cursor(dictionary=True)
+        cur = db.cursor(prepared=True, dictionary=True)
         games, types = load_choices(cur)
         problems = find_problems(values, games, types)
         if problems:
@@ -198,7 +199,7 @@ def create(request: Request, values: dict = Depends(form_values)):
 def edit_form(request: Request, case_id: int):
     db = connect()
     try:
-        cur = db.cursor(dictionary=True)
+        cur = db.cursor(prepared=True, dictionary=True)
         case = fetch_case(cur, case_id)
         games, types = load_choices(cur)
     finally:
@@ -211,7 +212,7 @@ def edit_form(request: Request, case_id: int):
 def update(request: Request, case_id: int, values: dict = Depends(form_values)):
     db = connect()
     try:
-        cur = db.cursor(dictionary=True)
+        cur = db.cursor(prepared=True, dictionary=True)
         fetch_case(cur, case_id)
         games, types = load_choices(cur)
         problems = find_problems(values, games, types)
@@ -251,7 +252,7 @@ def update(request: Request, case_id: int, values: dict = Depends(form_values)):
 def confirm_delete(request: Request, case_id: int):
     db = connect()
     try:
-        case = fetch_case(db.cursor(dictionary=True), case_id)
+        case = fetch_case(db.cursor(prepared=True, dictionary=True), case_id)
     finally:
         db.close()
     return templates.TemplateResponse(request, "case_delete.html", {"case": case})
@@ -261,7 +262,7 @@ def confirm_delete(request: Request, case_id: int):
 def delete(case_id: int):
     db = connect()
     try:
-        cur = db.cursor(dictionary=True)
+        cur = db.cursor(prepared=True, dictionary=True)
         case = fetch_case(cur, case_id)
         # The database removes this case's reviews too (ON DELETE CASCADE).
         cur.execute("DELETE FROM incident_case WHERE case_id = %s", (case_id,))

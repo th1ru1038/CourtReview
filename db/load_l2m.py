@@ -52,8 +52,8 @@ def main(csv_path):
     seen, games, types = set(), set(), {}
     cases = reviews = duplicates = untyped = 0
 
-    # The %s placeholders send values separately from the SQL text,
-    # so a value can never be run as SQL.
+    # The connector escapes each %s value (a quote becomes \') before
+    # filling it in, so a value from the file can never be run as SQL.
     # Nothing is saved until commit(), so a failed load leaves no partial data.
     for row in rows:
         whole_row = tuple(row.values())

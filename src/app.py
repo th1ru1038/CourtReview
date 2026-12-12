@@ -29,8 +29,9 @@ JOIN review        AS r ON r.review_id =
 def build_filters(category, type_id, verdict, date_from, date_to):
     """Return the WHERE clause and the values for its %s placeholders.
 
-    Only fixed text goes into the SQL. What the user chose is sent separately,
-    so it can never run as SQL.
+    Only fixed text goes into the SQL. The cursor is prepared, so MySQL receives
+    the query with ? slots first and the user's values separately afterwards;
+    a value can never run as SQL.
     """
     conditions = ["1 = 1"]  # always true, so WHERE is valid with no filters
     values = []
@@ -71,7 +72,7 @@ def search(
 ):
     db = connect()
     try:
-        cur = db.cursor(dictionary=True)  # each row is a dict: row["verdict"]
+        cur = db.cursor(prepared=True, dictionary=True)  # each row is a dict: row["verdict"]
 
         # Drop-down choices come from the database.
         cur.execute(
