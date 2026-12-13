@@ -24,6 +24,7 @@ VERDICTS = ["Correct", "Incorrect"]
 FIELDS = [
     "game_id", "type_id", "period", "time_remaining", "committing",
     "disadvantaged", "original_call", "reviewer", "verdict", "reason",
+    "version",  # edit form only: which version of the case the editor opened
 ]
 
 
@@ -216,16 +217,27 @@ def update(request: Request, case_id: int, values: dict = Depends(form_values)):
         fetch_case(cur, case_id)
         games, types = load_choices(cur)
         problems = find_problems(values, games, types)
+        if not values["version"].isdigit():
+            problems.append("This form is missing its version. Reload the page.")
         if problems:
             return show_form(request, case_id, values, games, types, problems)
 
+        # Optimistic locking: save only if nobody else saved since this editor
+        # opened the page, and move the version on by one.
         # Team codes are not on the form, so they are left unchanged.
         cur.execute(
             "UPDATE incident_case SET game_id = %s, type_id = %s, period = %s,"
             " time_remaining = %s, committing = %s, disadvantaged = %s,"
-            " original_call = %s WHERE case_id = %s",
-            (*case_values(values), case_id),
+            " original_call = %s, version = version + 1"
+            " WHERE case_id = %s AND version = %s",
+            (*case_values(values), case_id, int(values["version"])),
         )
+        if cur.rowcount == 0:  # someone else saved first: change nothing
+            db.rollback()
+            return show_form(request, case_id, values, games, types, [
+                "Someone else changed this case while you were editing."
+                " Nothing was saved. Reload the page to see their changes."
+            ])
         review = (values["reviewer"], values["verdict"], values["reason"] or None)
         review_id = first_review_id(cur, case_id)
         if review_id is None:  # a few imported cases have no review yet

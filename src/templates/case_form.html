@@ -10,6 +10,10 @@
 {% endif %}
 
 <form method="post" class="card card-body shadow-sm">
+  {% if case_id %}
+  <!-- The version this editor opened; Save is refused if someone saved since. -->
+  <input type="hidden" name="version" value="{{ values.version }}">
+  {% endif %}
   <h2 class="h5">Incident</h2>
   <div class="row g-3 mb-4">
     <div class="col-md-6">

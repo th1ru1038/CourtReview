@@ -36,6 +36,7 @@ CREATE TABLE incident_case (
     disadvantaged       VARCHAR(80),
     disadvantaged_team  CHAR(3),
     original_call       ENUM('Whistle', 'No whistle'),  -- NULL means unknown
+    version             INT         NOT NULL DEFAULT 0,  -- +1 on every edit; stops lost updates
     FOREIGN KEY (game_id) REFERENCES game (game_id),
     FOREIGN KEY (type_id) REFERENCES incident_type (type_id)
 );
