@@ -12,6 +12,12 @@ CREATE TABLE game (
     is_playoff  BOOLEAN   NOT NULL
 );
 
+-- Supports the search report's date-range filter (game_date >= / <=):
+-- MySQL jumps to the chosen dates instead of reading every game.
+-- The game drop-down does not use it: it needs all games, and its sort
+-- (game_date DESC, game_id ASC) mixes directions the index cannot follow.
+CREATE INDEX idx_game_date ON game (game_date);
+
 CREATE TABLE incident_type (
     type_id    INT          AUTO_INCREMENT PRIMARY KEY,
     call_name  VARCHAR(40)  NOT NULL,           -- e.g. FOUL
