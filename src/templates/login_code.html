@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card card-body shadow-sm mx-auto" style="max-width: 420px">
+  <h1 class="h4">Enter your code</h1>
+  <p class="text-secondary">We sent a 6-digit code to <strong>{{ email }}</strong>. It works once, for 10 minutes.</p>
+  {% if problem %}<div class="alert alert-danger">{{ problem }}</div>{% endif %}
+  <form method="post" action="/login/code">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="form-label" for="code">Code</label>
+    <input class="form-control mb-3" id="code" name="code" inputmode="numeric"
+           pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+    <button class="btn btn-primary w-100" type="submit">Log in</button>
+  </form>
+  <a class="small mt-3" href="/login">Use a different email or get a new code</a>
+</div>
+{% endblock %}

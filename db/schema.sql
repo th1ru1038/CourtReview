@@ -51,3 +51,18 @@ CREATE TABLE review (
     -- deleting a case also deletes its reviews
     FOREIGN KEY (case_id) REFERENCES incident_case (case_id) ON DELETE CASCADE
 );
+
+-- One-time login codes emailed to Purdue addresses. Only a hash is stored,
+-- so a leaked table does not reveal working codes.
+CREATE TABLE login_code (
+    code_id     INT          AUTO_INCREMENT PRIMARY KEY,
+    email       VARCHAR(254) NOT NULL,
+    code_hash   CHAR(64)     NOT NULL,          -- HMAC-SHA256 of the code, in hex
+    created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at  DATETIME     NOT NULL,
+    attempts    TINYINT      NOT NULL DEFAULT 0, -- wrong or right guesses so far
+    used_at     DATETIME,                        -- NULL until the code logs someone in
+    -- Supports login: finding an address's newest code, and counting its
+    -- codes in the last hour for the resend limit.
+    INDEX idx_login_email_time (email, created_at)
+);

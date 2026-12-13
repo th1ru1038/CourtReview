@@ -13,6 +13,7 @@
   </div>
   <!-- Deleting uses POST, so just visiting a link can never delete anything. -->
   <form method="post" class="d-flex gap-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <button class="btn btn-danger" type="submit">Delete case</button>
     <a class="btn btn-outline-secondary" href="/">Cancel</a>
   </form>

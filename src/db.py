@@ -12,11 +12,18 @@ ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 SETTINGS = ["DB_HOST", "DB_SOCKET", "DB_NAME", "DB_USER", "DB_PASSWORD"]
 
 
-def settings():
-    file = {}
+def setting(name):
+    """One setting: the environment variable, else the .env line, else None."""
+    if os.environ.get(name):
+        return os.environ[name]
     if ENV_FILE.exists():  # not present in the cloud
         file = dict(line.split("=", 1) for line in ENV_FILE.read_text().splitlines() if line)
-    return {name: os.environ.get(name) or file.get(name) for name in SETTINGS}
+        return file.get(name)
+    return None
+
+
+def settings():
+    return {name: setting(name) for name in SETTINGS}
 
 
 def connect():

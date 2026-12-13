@@ -3,17 +3,43 @@
 Run:  .venv/bin/python -m uvicorn app:app --app-dir src --reload
 """
 from datetime import date
-from pathlib import Path
+
+import secrets
 
 from fastapi import FastAPI, Request
-from fastapi.templating import Jinja2Templates
+from fastapi.responses import RedirectResponse
+from starlette.middleware.sessions import SessionMiddleware
 
+from auth import ON_APP_ENGINE, PUBLIC_PATHS, SESSION_SECRET, templates
+from auth import router as auth_router
 from cases import router as case_router
 from db import connect
 
 app = FastAPI()
+app.include_router(auth_router)  # login and logout pages
 app.include_router(case_router)  # add, edit and delete pages
-templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+
+
+@app.middleware("http")
+async def require_login(request: Request, call_next):
+    """Send anyone who is not logged in to the login page."""
+    if "csrf" not in request.session:  # every visitor gets a CSRF token
+        request.session["csrf"] = secrets.token_urlsafe(32)
+    if request.url.path not in PUBLIC_PATHS and "email" not in request.session:
+        return RedirectResponse("/login", status_code=303)
+    return await call_next(request)
+
+
+# Added after require_login, so it runs first and the session is ready.
+# The cookie is signed (it cannot be edited), hidden from page scripts,
+# HTTPS-only in the cloud, and expires after 8 hours.
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=SESSION_SECRET,
+    max_age=8 * 60 * 60,
+    same_site="lax",
+    https_only=ON_APP_ENGINE,
+)
 
 # Shared by the counts and the list, so both always apply the same filters.
 # Each case is joined to its first review only, so it is counted once.

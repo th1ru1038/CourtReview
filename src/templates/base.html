@@ -11,6 +11,7 @@
   <nav class="navbar navbar-dark bg-dark">
     <div class="container">
       <a class="navbar-brand fw-bold" href="/">CourtReview</a>
+      {% if user_email %}
       <div class="d-flex gap-3 align-items-center">
         <!-- Opens the edit page of the case with this number. -->
         <form action="/cases/go" method="get" class="d-flex gap-2">
@@ -19,7 +20,14 @@
           <button class="btn btn-outline-light btn-sm" type="submit">Go</button>
         </form>
         <a class="btn btn-outline-light btn-sm" href="/cases/new">+ Add case</a>
+        <span class="navbar-text small">{{ user_email }}</span>
+        <!-- Logging out uses POST with the CSRF token, so another site cannot log you out. -->
+        <form action="/logout" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-link btn-sm text-light" type="submit">Log out</button>
+        </form>
       </div>
+      {% endif %}
     </div>
   </nav>
 

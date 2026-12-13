@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card card-body shadow-sm mx-auto" style="max-width: 420px">
+  <h1 class="h4">Log in</h1>
+  <p class="text-secondary">CourtReview is for Purdue only. Enter your Purdue email and we'll send you a one-time code.</p>
+  {% if problem %}<div class="alert alert-danger">{{ problem }}</div>{% endif %}
+  <form method="post" action="/login">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="form-label" for="email">Purdue email</label>
+    <input class="form-control mb-3" type="email" id="email" name="email"
+           placeholder="you@purdue.edu" autocomplete="email" required>
+    <button class="btn btn-primary w-100" type="submit">Send code</button>
+  </form>
+</div>
+{% endblock %}

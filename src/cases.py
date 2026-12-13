@@ -5,17 +5,15 @@ Every value from the user goes through a %s placeholder in a prepared
 statement: MySQL gets the query first and the values separately.
 """
 import re
-from pathlib import Path
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from fastapi.templating import Jinja2Templates
-
+from auth import check_csrf, templates
 from db import connect
 
-router = APIRouter(prefix="/cases")
-templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+# Every form submitted to these pages must carry the session's CSRF token.
+router = APIRouter(prefix="/cases", dependencies=[Depends(check_csrf)])
 
 # These match the ENUM columns in db/schema.sql.
 ORIGINAL_CALLS = ["Whistle", "No whistle"]
