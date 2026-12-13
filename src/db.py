@@ -1,18 +1,34 @@
-"""Connect to MySQL with the limited app account saved in .env."""
+"""Connect to MySQL with the limited app account.
+
+Settings come from environment variables (how App Engine supplies them).
+Any that are missing are read from the .env file (how it works on a laptop).
+"""
+import os
 from pathlib import Path
 
 import mysql.connector
 
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+SETTINGS = ["DB_HOST", "DB_SOCKET", "DB_NAME", "DB_USER", "DB_PASSWORD"]
+
+
+def settings():
+    file = {}
+    if ENV_FILE.exists():  # not present in the cloud
+        file = dict(line.split("=", 1) for line in ENV_FILE.read_text().splitlines() if line)
+    return {name: os.environ.get(name) or file.get(name) for name in SETTINGS}
 
 
 def connect():
-    env = dict(line.split("=", 1) for line in ENV_FILE.read_text().splitlines() if line)
+    s = settings()
+    # In the cloud, DB_SOCKET is Cloud SQL's private socket (/cloudsql/<instance>),
+    # so the database needs no public address. Locally, DB_HOST is used.
+    where = {"unix_socket": s["DB_SOCKET"]} if s["DB_SOCKET"] else {"host": s["DB_HOST"]}
     db = mysql.connector.connect(
-        host=env["DB_HOST"],
-        database=env["DB_NAME"],
-        user=env["DB_USER"],
-        password=env["DB_PASSWORD"],
+        **where,
+        database=s["DB_NAME"],
+        user=s["DB_USER"],
+        password=s["DB_PASSWORD"],
     )
     # REPEATABLE READ: every read in one transaction sees the same snapshot,
     # so the report's summary counts and its case list always agree.
