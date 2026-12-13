@@ -8,7 +8,9 @@ import secrets
 
 from fastapi import FastAPI, Request
 from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
+from pathlib import Path
 
 from auth import ON_APP_ENGINE, PUBLIC_PATHS, SESSION_SECRET, templates
 from auth import router as auth_router
@@ -16,6 +18,7 @@ from cases import router as case_router
 from db import connect
 
 app = FastAPI()
+app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 app.include_router(auth_router)  # login and logout pages
 app.include_router(case_router)  # add, edit and delete pages
 
@@ -25,7 +28,9 @@ async def require_login(request: Request, call_next):
     """Send anyone who is not logged in to the login page."""
     if "csrf" not in request.session:  # every visitor gets a CSRF token
         request.session["csrf"] = secrets.token_urlsafe(32)
-    if request.url.path not in PUBLIC_PATHS and "email" not in request.session:
+    if (request.url.path not in PUBLIC_PATHS
+            and not request.url.path.startswith("/static/")
+            and "email" not in request.session):
         return RedirectResponse("/login", status_code=303)
     return await call_next(request)
 
@@ -81,8 +86,13 @@ def build_filters(category, type_id, verdict, date_from, date_to):
     return "WHERE " + " AND ".join(conditions), values
 
 
-# "/" shows the empty form; "/search" shows the form and the results.
+# The story is public; the case report is available after sign-in.
 @app.get("/")
+def landing(request: Request):
+    return templates.TemplateResponse(request, "landing.html")
+
+
+@app.get("/admin")
 @app.get("/search")
 def search(
     request: Request,
@@ -110,7 +120,7 @@ def search(
         verdicts = [row["verdict"] for row in cur.fetchall()]
 
         summary, cases, error = None, [], None
-        if request.url.path == "/search":
+        if request.url.path in {"/admin", "/search"}:
             try:
                 where, values = build_filters(
                     category, type_id, verdict, date_from, date_to

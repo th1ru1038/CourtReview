@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}CourtReview — Every call has a story{% endblock %}
+{% block body_class %}landing{% endblock %}
+{% block main_class %}landing-main{% endblock %}
+{% block header %}
+<header class="site-header landing-header">
+  <a class="wordmark" href="/">Court<span>Review</span><i aria-hidden="true"></i></a>
+  <nav aria-label="Main navigation"><a href="#method">THE METHOD</a><a href="#dataset">THE DATA</a></nav>
+  <a class="header-cta" href="{{ '/admin' if user_email else '/login' }}">{{ 'OPEN WORKSPACE' if user_email else 'SIGN IN' }} <span aria-hidden="true">↗</span></a>
+</header>
+{% endblock %}
+{% block content %}
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-dots" aria-hidden="true"></div><div class="hero-glow" aria-hidden="true"></div>
+  <div class="hero-copy">
+    <p class="eyebrow"><span class="live-dot"></span> NBA OFFICIATING RESEARCH / 2024–25</p>
+    <h1 id="hero-title">Every call<br>has a <em>story.</em></h1>
+    <p class="hero-description">Explore the moments behind the whistle. Search last-two-minute reports, compare the call on the floor with the review, and follow the evidence.</p>
+    <a class="button-light" href="{{ '/admin' if user_email else '/login' }}">ENTER COURTREVIEW <span aria-hidden="true">↗</span></a>
+    <span class="scroll-cue">SCROLL TO EXPLORE <span aria-hidden="true">↓</span></span>
+  </div>
+  <div class="court-scene" aria-label="Illustration of a basketball half court and a review record">
+    <div class="court-light" aria-hidden="true"></div>
+    <svg class="court-graphic" viewBox="0 0 760 600" fill="none" role="img" aria-label="Perspective view of a basketball half court">
+      <path d="M80 545 244 104h294l174 441H80Z" stroke="currentColor" stroke-width="2"/>
+      <path d="M244 104h294M80 545h632M166 311h457M288 104l-43 207h310l-42-207M352 104l-9 84h100l-10-84" stroke="currentColor" stroke-width="2"/>
+      <ellipse cx="393" cy="310" rx="99" ry="39" stroke="currentColor" stroke-width="2"/>
+      <path d="M270 545c12-114 59-165 123-165s111 51 123 165M373 131h41m-21 0v25" stroke="currentColor" stroke-width="2"/>
+      <circle cx="393" cy="300" r="6" fill="#7cf3f7"/><path d="M393 300 471 240" stroke="#7cf3f7" stroke-width="1.5" stroke-dasharray="5 7"/>
+    </svg>
+    <div class="floating-record" data-tilt>
+      <div class="record-topline"><span>REVIEW RECORD</span><span>Q4 / 01:29</span></div>
+      <span class="record-pulse"></span><p>One moment.<br>Two perspectives.</p>
+      <div class="record-rule"><span>ON THE FLOOR</span><strong>Original call</strong></div>
+      <div class="record-rule"><span>AFTER REVIEW</span><strong>Final assessment</strong></div>
+      <span class="record-foot">TRACE THE DECISION <span aria-hidden="true">↗</span></span>
+    </div>
+  </div>
+</section>
+<div class="marquee-band" aria-hidden="true"><div>THE CALL <span>•</span> THE REVIEW <span>•</span> THE REASON <span>•</span> THE RECORD <span>•</span> THE CALL <span>•</span> THE REVIEW <span>•</span> THE REASON <span>•</span> THE RECORD <span>•</span></div></div>
+<section class="story-section" id="method" aria-labelledby="method-title">
+  <div class="section-label" data-reveal><span>01 / THE METHOD</span><span>FROM WHISTLE TO REVIEW</span></div>
+  <div class="story-grid">
+    <div data-reveal><h2 id="method-title">Look beyond<br>the <em>call.</em></h2><p>One play can have an original call, a later judgment, and a written reason. CourtReview keeps those pieces connected so the decision can be examined in context.</p></div>
+    <div class="step-stack" aria-label="How a case is reviewed">
+      <article class="step-card" data-reveal><span>01 / MOMENT</span><h3>Find the play.</h3><p>Start with the game, time, and incident type.</p></article>
+      <article class="step-card" data-reveal><span>02 / DECISION</span><h3>Read the review.</h3><p>See the original call beside the correctness verdict.</p></article>
+      <article class="step-card" data-reveal><span>03 / CONTEXT</span><h3>Follow the reason.</h3><p>Use the reviewer’s explanation to understand the assessment.</p></article>
+    </div>
+  </div>
+</section>
+<section class="data-section" id="dataset" aria-labelledby="data-title">
+  <div class="data-orbit" aria-hidden="true"></div>
+  <div class="section-label" data-reveal><span>02 / THE DATA</span><span>BUILT FROM NBA L2M REPORTS</span></div>
+  <div class="data-inner" data-reveal>
+    <p class="eyebrow">A SEARCHABLE RECORD OF CLOSE-GAME MOMENTS</p>
+    <h2 id="data-title">The final two minutes.<br><em>A closer look.</em></h2>
+    <p>CourtReview organizes 2024–25 Last Two Minute reports by game, incident, original call, and review. It supports investigation; it does not make an officiating decision for you.</p>
+    <a class="button-light" href="{{ '/admin' if user_email else '/login' }}">EXPLORE THE CASES <span aria-hidden="true">↗</span></a>
+  </div>
+</section>
+<footer class="landing-footer"><a class="wordmark" href="/">Court<span>Review</span><i aria-hidden="true"></i></a><span>OFFICIATING RESEARCH / PURDUE CS 348</span><a href="#hero-title">BACK TO TOP ↑</a></footer>
+{% endblock %}

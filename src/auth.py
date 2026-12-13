@@ -9,6 +9,7 @@ import os
 import re
 import secrets
 import smtplib
+import time
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -38,7 +39,7 @@ RESEND_SECONDS = 60    # wait between codes for one address
 PURDUE_EMAIL = re.compile(r"[a-z0-9._%+-]+@purdue\.edu")
 
 # Pages anyone may open without logging in.
-PUBLIC_PATHS = {"/login", "/login/code"}
+PUBLIC_PATHS = {"/", "/login", "/login/code", "/login/resend"}
 
 
 def page_context(request: Request):
@@ -105,6 +106,54 @@ def show(request, page, problem="", status=200, **extra):
     )
 
 
+def code_page(request, problem="", status=200, notice=""):
+    """Show the code step with the remaining resend wait for this browser."""
+    sent_at = request.session.get("code_sent_at", 0)
+    retry_after = min(RESEND_SECONDS, max(0, RESEND_SECONDS - int(time.time() - sent_at)))
+    return show(request, "login_code.html", problem, status,
+                email=request.session["pending_email"],
+                retry_after=retry_after, notice=notice)
+
+
+def issue_code(request, email):
+    """Apply the same database-enforced send limits to first send and resend."""
+    db = connect()
+    try:
+        cur = db.cursor(prepared=True, dictionary=True)
+        cur.execute(
+            "SELECT COUNT(*) AS sent,"
+            " TIMESTAMPDIFF(SECOND, MAX(created_at), NOW()) AS seconds_since_last"
+            " FROM login_code WHERE email = %s AND created_at > NOW() - INTERVAL 1 HOUR",
+            (email,),
+        )
+        recent = cur.fetchone()
+        # Do the subtraction in Python: MySQL treats a prepared integer as
+        # unsigned, so 60 - elapsed_seconds fails after more than 60 seconds.
+        elapsed = recent["seconds_since_last"]
+        wait_seconds = max(0, RESEND_SECONDS - elapsed) if elapsed is not None else 0
+        if wait_seconds > 0:
+            # Match the UI timer to the database's authoritative send time.
+            request.session["code_sent_at"] = int(time.time()) - (
+                RESEND_SECONDS - int(wait_seconds)
+            )
+            return "A code was just sent. Wait a moment before requesting another."
+        if recent["sent"] >= SENDS_PER_HOUR:
+            return "Too many codes were sent this hour. Try again later."
+
+        code = f"{secrets.randbelow(10**6):06d}"
+        cur.execute(
+            "INSERT INTO login_code (email, code_hash, expires_at)"
+            " VALUES (%s, %s, NOW() + INTERVAL %s MINUTE)",
+            (email, hash_code(code), CODE_MINUTES),
+        )
+        send_code(email, code)
+        db.commit()
+    finally:
+        db.close()
+    request.session["code_sent_at"] = int(time.time())
+    return None
+
+
 # ---------- Step 1: email ----------
 
 @router.get("/login")
@@ -118,44 +167,31 @@ async def request_code(request: Request):
     if not PURDUE_EMAIL.fullmatch(email):
         return show(request, "login.html", "Use your @purdue.edu email address.", 400)
 
-    db = connect()
-    try:
-        cur = db.cursor(prepared=True, dictionary=True)
-        # Resend limits, read through idx_login_email_time.
-        cur.execute(
-            "SELECT COUNT(*) AS sent,"
-            " COALESCE(MAX(created_at) > NOW() - INTERVAL %s SECOND, 0) AS too_soon"
-            " FROM login_code WHERE email = %s AND created_at > NOW() - INTERVAL 1 HOUR",
-            (RESEND_SECONDS, email),
-        )
-        recent = cur.fetchone()
-        if recent["too_soon"]:
-            return show(request, "login.html", "A code was just sent. Wait a minute.", 429)
-        if recent["sent"] >= SENDS_PER_HOUR:
-            return show(request, "login.html", "Too many codes this hour. Try later.", 429)
-
-        code = f"{secrets.randbelow(10**6):06d}"
-        cur.execute(
-            "INSERT INTO login_code (email, code_hash, expires_at)"
-            " VALUES (%s, %s, NOW() + INTERVAL %s MINUTE)",
-            (email, hash_code(code), CODE_MINUTES),
-        )
-        send_code(email, code)  # if sending fails, the code is not saved
-        db.commit()
-    finally:
-        db.close()
-
     request.session["pending_email"] = email
+    problem = issue_code(request, email)
+    if problem:
+        return code_page(request, problem, 429)
     return RedirectResponse("/login/code", status_code=303)
 
 
 # ---------- Step 2: code ----------
 
 @router.get("/login/code")
-def code_form(request: Request):
+def code_form(request: Request, resent: int = 0):
     if "pending_email" not in request.session:
         return RedirectResponse("/login", status_code=303)
-    return show(request, "login_code.html", email=request.session["pending_email"])
+    return code_page(request, notice="A new code is on its way." if resent else "")
+
+
+@router.post("/login/resend")
+def resend_code(request: Request):
+    email = request.session.get("pending_email")
+    if not email:
+        return RedirectResponse("/login", status_code=303)
+    problem = issue_code(request, email)
+    if problem:
+        return code_page(request, problem, 429)
+    return RedirectResponse("/login/code?resent=1", status_code=303)
 
 
 @router.post("/login/code")
@@ -178,7 +214,7 @@ async def check_code(request: Request):
         )
         row = cur.fetchone()
         if row is None:
-            return show(request, "login_code.html", wrong, 400, email=email)
+            return code_page(request, wrong, 400)
 
         # Count the guess first, in one statement, so two guesses sent at the
         # same moment cannot both slip under the limit.
@@ -189,11 +225,10 @@ async def check_code(request: Request):
         )
         if cur.rowcount == 0:
             db.commit()
-            return show(request, "login_code.html",
-                        "Too many wrong guesses. Ask for a new code.", 429, email=email)
+            return code_page(request, "Too many wrong guesses. Ask for a new code.", 429)
         if not hmac.compare_digest(hash_code(code), row["code_hash"]):
             db.commit()
-            return show(request, "login_code.html", wrong, 400, email=email)
+            return code_page(request, wrong, 400)
 
         # Mark it used; the WHERE stops the same code logging in twice.
         cur.execute(
@@ -202,7 +237,7 @@ async def check_code(request: Request):
         )
         if cur.rowcount == 0:
             db.commit()
-            return show(request, "login_code.html", wrong, 400, email=email)
+            return code_page(request, wrong, 400)
         db.commit()
     finally:
         db.close()
@@ -211,10 +246,10 @@ async def check_code(request: Request):
     request.session.clear()
     request.session["email"] = email
     request.session["csrf"] = secrets.token_urlsafe(32)
-    return RedirectResponse("/", status_code=303)
+    return RedirectResponse("/admin", status_code=303)
 
 
 @router.post("/logout")
 def logout(request: Request):
     request.session.clear()
-    return RedirectResponse("/login", status_code=303)
+    return RedirectResponse("/", status_code=303)

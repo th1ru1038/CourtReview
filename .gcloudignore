@@ -1,0 +1,17 @@
+# Files that must never be uploaded to App Engine.
+.gcloudignore
+.git/
+.gitignore
+.env
+.env.cloud
+.venv/
+.vibe-wise/
+__pycache__/
+*.pyc
+data/
+db/
+docs/
+*.mp4
+.DS_Store
+deploy.sh
+app.base.yaml

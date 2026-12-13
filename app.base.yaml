@@ -1,0 +1,16 @@
+# App Engine settings for CourtReview. No secrets here: deploy.sh adds the
+# env_variables from .env.cloud into a temporary app.yaml at deploy time.
+runtime: python313
+
+# App Engine gives the port in $PORT. The app reaches Cloud SQL through the
+# private socket /cloudsql/<instance>, so the database has no open address.
+entrypoint: uvicorn app:app --app-dir src --host 0.0.0.0 --port $PORT
+
+instance_class: F1
+automatic_scaling:
+  max_instances: 2   # keeps cost small; enough for the demo and the TA
+
+handlers:
+  - url: /.*
+    script: auto
+    secure: always   # plain http is redirected to https

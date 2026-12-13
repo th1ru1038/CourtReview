@@ -108,7 +108,7 @@ def fetch_case(cur, case_id):
 def report_link(cur, case_id):
     """Address of the report filtered to this case's type and game date."""
     case = fetch_case(cur, case_id)
-    return "/search?" + urlencode({
+    return "/admin?" + urlencode({
         "type_id": case["type_id"],
         "date_from": case["game_date"],
         "date_to": case["game_date"],
@@ -139,7 +139,7 @@ def show_form(request, case_id, values, games, types, problems):
 def go_to_case(case_id: str = ""):
     # Accept only a positive whole number of at most 9 digits.
     if not re.fullmatch(r"[1-9][0-9]{0,8}", case_id):
-        return RedirectResponse("/?bad_number=1", status_code=303)
+        return RedirectResponse("/admin?bad_number=1", status_code=303)
     db = connect()
     try:
         cur = db.cursor(prepared=True)
@@ -147,7 +147,7 @@ def go_to_case(case_id: str = ""):
         found = cur.fetchone() is not None
     finally:
         db.close()
-    address = f"/cases/{case_id}/edit" if found else f"/?missing={case_id}"
+    address = f"/cases/{case_id}/edit" if found else f"/admin?missing={case_id}"
     return RedirectResponse(address, status_code=303)
 
 
@@ -285,4 +285,4 @@ def delete(case_id: int):
         "date_to": case["game_date"],
         "deleted": case_id,
     })
-    return RedirectResponse(f"/search?{query}", status_code=303)
+    return RedirectResponse(f"/admin?{query}", status_code=303)

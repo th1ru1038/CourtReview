@@ -1,15 +1,24 @@
 {% extends "base.html" %}
+{% block title %}Sign in — CourtReview{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block main_class %}auth-main{% endblock %}
+{% block header %}<header class="site-header auth-header"><a class="wordmark" href="/">Court<span>Review</span><i aria-hidden="true"></i></a><a href="/">BACK TO STORY ↗</a></header>{% endblock %}
 {% block content %}
-<div class="card card-body shadow-sm mx-auto" style="max-width: 420px">
-  <h1 class="h4">Log in</h1>
-  <p class="text-secondary">CourtReview is for Purdue only. Enter your Purdue email and we'll send you a one-time code.</p>
-  {% if problem %}<div class="alert alert-danger">{{ problem }}</div>{% endif %}
-  <form method="post" action="/login">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <label class="form-label" for="email">Purdue email</label>
-    <input class="form-control mb-3" type="email" id="email" name="email"
-           placeholder="you@purdue.edu" autocomplete="email" required>
-    <button class="btn btn-primary w-100" type="submit">Send code</button>
-  </form>
+<div class="auth-glow" aria-hidden="true"></div>
+<div class="auth-layout">
+  <div class="auth-intro"><p class="eyebrow">THE REVIEW WORKSPACE / 01</p><h1>Get closer<br>to the <em>call.</em></h1><p>Sign in to explore the case record and manage reviews.</p><div class="auth-court" aria-hidden="true"></div></div>
+  <section class="auth-card" aria-labelledby="login-title">
+    <p class="eyebrow dark-eyebrow">SECURE ACCESS / PURDUE</p>
+    <h2 id="login-title">Sign in.</h2>
+    <p>Enter your Purdue email. We’ll send a six digit code to your inbox.</p>
+    {% if problem %}<div class="alert alert-danger" role="alert">{{ problem }}</div>{% endif %}
+    <form method="post" action="/login">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="form-label" for="email">PURDUE EMAIL</label>
+      <input class="form-control" type="email" id="email" name="email" placeholder="you@purdue.edu" autocomplete="email" required autofocus>
+      <button class="button-dark" type="submit">SEND CODE <span aria-hidden="true">↗</span></button>
+    </form>
+    <p class="auth-small">Only addresses ending in @purdue.edu can sign in.</p>
+  </section>
 </div>
 {% endblock %}

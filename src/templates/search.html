@@ -1,13 +1,19 @@
 {% extends "base.html" %}
 {% from "type_picker.html" import type_picker %}
 {% block content %}
+    <div class="workspace-topline"><span>COURTREVIEW / CASE REPORT</span><span>2024–25 NBA L2M</span></div>
+    <div class="workspace-title-row">
+      <div><p class="eyebrow dark-eyebrow">THE REVIEW WORKSPACE</p><h1>Review the <em>record.</em></h1><p>Search the calls, outcomes, and reasons behind close-game moments.</p></div>
+      <a class="button-dark add-case" href="/cases/new">ADD CASE <span aria-hidden="true">+</span></a>
+    </div>
     {% if missing %}<div class="alert alert-warning">No case {{ missing }}.</div>{% endif %}
     {% if bad_number %}<div class="alert alert-warning">Enter a case number as a positive whole number.</div>{% endif %}
     {% if saved %}<div class="alert alert-success">Case {{ saved }} saved. The report below shows its type and game date.</div>{% endif %}
     {% if deleted %}<div class="alert alert-success">Case {{ deleted }} deleted.</div>{% endif %}
 
     <!-- Submitting sends the choices to /search in the web address. -->
-    <form action="/search" method="get" class="card card-body shadow-sm mb-4">
+    <form action="/admin" method="get" class="card card-body filter-panel mb-4">
+      <div class="panel-heading"><h2>Find a case</h2><span>FILTER THE REPORT</span></div>
       <div class="row g-3 align-items-end">
         {{ type_picker(types, chosen.type_id, chosen.category, "Any", "Any", "col-md-4", "col-md-5") }}
         <div class="col-md-3">
@@ -28,22 +34,23 @@
           <input class="form-control" type="date" id="date_to" name="date_to" value="{{ chosen.date_to }}">
         </div>
         <div class="col-md-2 d-grid">
-          <button class="btn btn-primary" type="submit">Search</button>
+          <button class="btn btn-primary" type="submit">Apply filters ↗</button>
         </div>
       </div>
+      <div class="filter-footer"><span>Looking for a case number?</span><a href="#case-jump">Jump to a case ↓</a></div>
     </form>
 
     {% if error %}
       <div class="alert alert-danger">{{ error }}</div>
     {% elif summary %}
-      <div class="row g-3 mb-4 text-center">
+      <div class="row g-3 mb-4 text-center metric-row">
         {% for label, number, colour in [
             ("Matching cases", summary.total, "dark"),
             ("Judged correct", summary.correct, "success"),
             ("Judged incorrect", summary.incorrect, "danger")] %}
         <div class="col-sm-4">
-          <div class="card card-body shadow-sm">
-            <div class="display-6 fw-bold text-{{ colour }}">{{ number }}</div>
+          <div class="card card-body metric-card">
+            <div class="display-6 fw-bold text-{{ colour }}">{{ "{:,}".format(number) }}</div>
             <div class="text-secondary">{{ label }}</div>
           </div>
         </div>
@@ -51,19 +58,19 @@
       </div>
 
       {% if cases %}
-        <p class="text-secondary">Showing {{ cases|length }}, newest first.</p>
-        <div class="list-group shadow-sm">
+        <div class="results-heading"><div><p class="eyebrow dark-eyebrow">MATCHING RECORDS</p><h2>Case results</h2></div><span>Showing {{ cases|length }} newest of {{ summary.total }} matching</span></div>
+        <div class="list-group case-list">
           {% for c in cases %}
-          <div class="list-group-item py-3">
+          <div class="list-group-item case-item py-3">
             <div class="d-flex justify-content-between align-items-start gap-3">
               <div>
-                <div class="fw-semibold">{{ c.call_name }}: {{ c.type_name }}</div>
+                <div class="fw-semibold case-type">{{ c.call_name }}: {{ c.type_name }}</div>
                 <div class="small text-secondary">
                   {{ c.game_date.strftime("%b %d, %Y") }} · {{ c.away_team }} @ {{ c.home_team }}
                   · {{ c.period }} {{ c.time_remaining }} · Case {{ c.case_id }}
                 </div>
               </div>
-              <span class="badge {{ 'text-bg-success' if c.verdict == 'Correct' else 'text-bg-danger' }}">
+              <span class="badge verdict-badge {{ 'text-bg-success' if c.verdict == 'Correct' else 'text-bg-danger' }}">
                 {{ c.verdict }}
               </span>
             </div>
@@ -86,4 +93,5 @@
     {% else %}
       <p class="text-secondary text-center">Choose filters, then click Search.</p>
     {% endif %}
+    <form id="case-jump" action="/cases/go" method="get" class="case-jump"><div><span>DIRECT LOOKUP</span><h2>Know the case number?</h2></div><label class="visually-hidden" for="case_id">Case number</label><input class="form-control" id="case_id" type="number" name="case_id" min="1" step="1" placeholder="Case number" required><button class="btn btn-dark" type="submit">Go to case ↗</button></form>
 {% endblock %}

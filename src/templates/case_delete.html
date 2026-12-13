@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="card card-body shadow-sm">
+<div class="card card-body editor-panel delete-panel">
   <h1 class="h4">Delete case {{ case.case_id }}?</h1>
   <p class="mb-1 fw-semibold">{{ case.call_name }}: {{ case.type_name }}</p>
   <p class="text-secondary mb-1">
@@ -15,7 +15,7 @@
   <form method="post" class="d-flex gap-2">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <button class="btn btn-danger" type="submit">Delete case</button>
-    <a class="btn btn-outline-secondary" href="/">Cancel</a>
+    <a class="btn btn-outline-secondary" href="/admin">Cancel</a>
   </form>
 </div>
 {% endblock %}
