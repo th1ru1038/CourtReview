@@ -12,11 +12,14 @@ CREATE TABLE game (
     is_playoff  BOOLEAN   NOT NULL
 );
 
--- Supports the search report's date-range filter (game_date >= / <=):
--- MySQL jumps to the chosen dates instead of reading every game.
--- The game drop-down does not use it: it needs all games, and its sort
--- (game_date DESC, game_id ASC) mixes directions the index cannot follow.
-CREATE INDEX idx_game_date ON game (game_date);
+-- Supports two features:
+-- 1. The case report's date-range filter (game_date >= / <=): a range scan
+--    reads only the chosen dates instead of every game.
+-- 2. The game drop-down on the add/edit form
+--    (ORDER BY game_date DESC, game_id): the index is stored in that exact
+--    order and holds every column the drop-down shows, so MySQL reads it
+--    straight through with no sort and no table lookups.
+CREATE INDEX idx_game_date ON game (game_date DESC, game_id, away_team, home_team);
 
 CREATE TABLE incident_type (
     type_id    INT          AUTO_INCREMENT PRIMARY KEY,
@@ -51,6 +54,12 @@ CREATE TABLE review (
     -- deleting a case also deletes its reviews
     FOREIGN KEY (case_id) REFERENCES incident_case (case_id) ON DELETE CASCADE
 );
+
+-- Supports the verdict drop-down on the case report, which runs on every
+-- visit (SELECT DISTINCT verdict FROM review). Without it MySQL reads all
+-- reviews and builds a temporary table; with it, MySQL skips from one
+-- verdict value to the next and reads only a few index entries.
+CREATE INDEX idx_review_verdict ON review (verdict);
 
 -- One-time login codes emailed to Purdue addresses. Only a hash is stored,
 -- so a leaked table does not reveal working codes.
